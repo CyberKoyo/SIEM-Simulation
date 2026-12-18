@@ -320,6 +320,8 @@ Wazuh's built-in Sysmon rule 92057 (level 12) only flags `-encodedcommand` when 
 
 Both runs execute `whoami`. Script Block Logging (Event ID 4104) records the decoded command, so an analyst can pair the alert with what actually ran.
 
+<img width="2442" height="1284" alt="Wazuh proof" src="https://github.com/user-attachments/assets/f62fe047-6018-48cc-bb3a-aef9dfe0ef53" />
+
 ---
 
 
