@@ -311,7 +311,7 @@ Wazuh's built-in Sysmon rule 92057 (level 12) only flags `-encodedcommand` when 
 </group>
 ```
 
-**Test** (December 2026, on the rebuilt manager: Wazuh 4.12.0, agent `Windows-Victim`):
+**Test** (December 2026, on the rebuilt manager: Wazuh 4.12.0, agent `Victim`, the same endpoint registered as `Windows-Victim` before the rebuild):
 
 | Command | Parent process | Alert |
 |---|---|---|
