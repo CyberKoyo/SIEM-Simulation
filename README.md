@@ -3,14 +3,11 @@
 Comprehensive documentation of a virtualized Security Operations Center (SOC) environment implementing Wazuh SIEM for threat detection and security monitoring. This lab demonstrates enterprise security monitoring capabilities, adversary emulation, and incident detection patterns.
 
 ## 📋 Table of Contents
-- [Project Overview](#project-overview)
-- [Infrastructure Architecture](#infrastructure-architecture)
-- [Environment Configuration](#environment-configuration)
-- [Threat Simulation Results](#threat-simulation-results)
-- [Detection Coverage](#detection-coverage)
-- [Key Findings](#key-findings)
-- [Technical Challenges](#technical-challenges)
-- [Future Enhancements](#future-enhancements)
+- [Project Overview](#-project-overview)
+- [Infrastructure Architecture](#️-infrastructure-architecture)
+- [Environment Configuration](#-environment-configuration)
+- [Threat Simulation Results](#️-threat-simulation-results)
+- [Technical Challenges](#-technical-challenges--solutions)
 
 ## 🎯 Project Overview
 
@@ -24,6 +21,8 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 - Established baseline security monitoring capabilities
 
 **Environment**: Proxmox virtualized infrastructure with isolated network segments
+
+**Part 2:** this Wazuh manager later ingests AWS CloudTrail and GuardDuty logs, see [Cloud_Security](https://github.com/CyberKoyo/Cloud_Security).
 
 ## 🏗️ Infrastructure Architecture
 
@@ -63,7 +62,7 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 | Wazuh Manager | Ubuntu Server 22.04, 8GB RAM, 4 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
 | Windows Endpoint | Windows 10/11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP | 10.0.0.2
 | Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS, DHCP | DHCP | 10.0.0.4
-| Kali Linux | Kali 2025.3, 2GB RAM, 2 vCPU, 40GB | Adversary simulation platform | DHCP/Static | 192.168.1.202
+| Kali Linux | Kali 2025.3, 2GB RAM, 2 vCPU, 40GB | Adversary simulation platform | DHCP/Static | 192.168.1.202 (during attack tests)
 | pfSense | pfSense 2.8.1, 1GB RAM, 1vCPU, 32GB | Stateful Firewall & Inter-VLAN Routing | Static IP | 192.168.1.213, 10.0.0.1
 
 ### Network Configuration
@@ -210,11 +209,11 @@ pfSense is configured to forward network-layer telemetry to the Wazuh Manager vi
 - smbclient (SMB enumeration)
 
 **Network Configuration:**
-- Same subnet as target endpoint
+- Same subnet as the target endpoint during the attack tests (192.168.1.0/24), later moved to the isolated attacker zone (OPT1) behind pfSense
 - Static IP assigned for consistent logging
 - Full internet access for tool updates
 
-🛠️ Enterprise Hardening & GPO
+### 🛠️ Enterprise Hardening & GPO
 
 To simulate a production-hardened environment, I implemented the following via Group Policy Objects (GPOs):
 
@@ -229,6 +228,8 @@ To simulate a production-hardened environment, I implemented the following via G
 ### Test Methodology
 
 Adversary techniques were simulated following the MITRE ATT&CK framework across multiple tactics: Reconnaissance, Initial Access, Execution, Persistence, Credential Access, and Lateral Movement. Each technique was executed from the Kali Linux platform against the Windows endpoint.
+
+**Note on IPs:** the tests ran on a flat 192.168.1.0/24 network, before the pfSense segmentation shown above: Kali at 192.168.1.202 and the Windows endpoint (agent `Windows-Victim`) at 192.168.1.199. The commands and screenshots below use those addresses.
 
 
 
