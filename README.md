@@ -32,7 +32,7 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                         │
 │  [vmbr0 - Management]           [vmbr1 - Production]              [vmbr2 - Attacker]    │
-│  Subnet: 192.168.1.0/24         Subnet: 10.0.0.0/24               Subnet: 10.0.5.0/24  │
+│  Subnet: 192.168.1.0/24         Subnet: 10.0.0.0/24               Subnet: 10.0.5.0/24   │
 │                                                                                         │
 │  ┌──────────────────┐           ┌──────────────────┐              ┌──────────────────┐  │
 │  │  Wazuh Manager   │           │     pfSense      │              │    Kali Linux    │  │
