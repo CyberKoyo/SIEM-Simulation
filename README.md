@@ -60,8 +60,8 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 | Component | Specifications | Role | IP Assignment |
 |-----------|---------------|------|---------------|
 | Wazuh Manager | Ubuntu Server 24.04.3 LTS (22.04 for the attack tests), 8GB RAM, 3 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
-| Windows Endpoint | Windows 11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP (pfSense) | 10.0.0.5
-| Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS | DHCP (pfSense) | 10.0.0.4
+| Windows Endpoint | Windows 11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation (Wazuh agent `Victim`) | DHCP (pfSense) | 10.0.0.5
+| Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (`lab.local`, anonymized), DNS | DHCP (pfSense) | 10.0.0.4
 | Kali Linux | Kali 2025.3, 4GB RAM, 2 vCPU, 50GB | Adversary simulation platform | DHCP (pfSense OPT1) | 10.0.5.10 (192.168.1.202 during attack tests)
 | pfSense | pfSense 2.8.1, 4GB RAM, 2 vCPU, 32GB | Stateful Firewall & Inter-VLAN Routing | Static IP | 192.168.1.213 (WAN), 10.0.0.1 (LAN), 10.0.5.1 (OPT1)
 
@@ -70,6 +70,7 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 - **Network Type**: Bridged (vmbr0, vmbr1,vmbr2)
 - **Subnet**: 192.168.1.0/24, 10.0.0.0/24, 10.0.5.0/24
 - **Isolation**: Lab traffic is isolated from host network, with further isolation for attacker network
+- **Unmonitored host**: a second domain workstation, `NY-EU-1`, sits on the LAN without a Wazuh agent or Sysmon. Activity on it is invisible to the SIEM: an encoded PowerShell command run there produced no alerts.
 - **Firewall**: pfSense
 
 _The hardware screenshots below are from the initial build, before the VMs moved onto vmbr1/vmbr2 behind pfSense._
@@ -348,10 +349,14 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v Malware /t REG_S
 
 **The DNS "Chicken & Egg" Problem**: Encountered a conflict where workstations could not resolve the Domain Controller while using pfSense for internet access.
 
-        Solution: Pointed workstation DNS to the DC and configured DNS Forwarders on the Server to route external queries back to the pfSense gateway.
+        Solution: pfSense's LAN DHCP server hands out the DC (10.0.0.4) as the DNS server, and the DC's DNS Forwarders send external queries to the pfSense gateway.
 
 **Stateful Logging**: pfSense does not log "Pass" events by default.
 
         Solution: Manually enabled logging on specific ICMP and LDAP firewall rules to ensure the Wazuh SIEM received full network-layer telemetry.
+
+**"Your domain isn't available"**: after a network change, a workstation left on vmbr0 could not reach the DC, so domain sign-ins failed even after a password reset.
+
+        Solution: Moved the VM back to vmbr1 and confirmed it was talking to the DC from the DC's Security log (Event ID 4776 for the workstation's computer account).
 
 
