@@ -14,7 +14,7 @@ Comprehensive documentation of a virtualized Security Operations Center (SOC) en
 This project documents the deployment and testing of a Wazuh SIEM solution in a controlled lab environment. The infrastructure enables real-time security monitoring, threat detection, and incident response capabilities across Windows endpoints.
 
 **Objectives Achieved:**
-- Deployed production-grade SIEM infrastructure using Wazuh 4.7
+- Deployed production-grade SIEM infrastructure using Wazuh 4.12
 - Implemented comprehensive endpoint logging with Sysmon integration
 - Validated detection coverage across MITRE ATT&CK framework techniques
 - Documented detection effectiveness for common attack patterns
@@ -59,7 +59,7 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 
 | Component | Specifications | Role | IP Assignment |
 |-----------|---------------|------|---------------|
-| Wazuh Manager | Ubuntu Server 22.04, 8GB RAM, 3 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
+| Wazuh Manager | Ubuntu Server 24.04.3 LTS, 8GB RAM, 3 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
 | Windows Endpoint | Windows 11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP (pfSense) | 10.0.0.5
 | Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS | DHCP (pfSense) | 10.0.0.4
 | Kali Linux | Kali 2025.3, 4GB RAM, 2 vCPU, 50GB | Adversary simulation platform | DHCP (pfSense OPT1) | 10.0.5.10 (192.168.1.202 during attack tests)
@@ -92,7 +92,7 @@ _The hardware screenshots below are from the initial build, before the VMs moved
 ### Wazuh SIEM Deployment
 
 **Platform**: All-in-one deployment (Manager, Indexer, Dashboard)
-**Version**: Wazuh 4.7.x
+**Version**: Wazuh 4.12.0
 
 
 **Configuration Notes:**
