@@ -281,11 +281,12 @@ powershell -ExecutionPolicy Bypass -Command "Get-Process"
 ```
 
 **Detection Results:**
-- ✅ **Rule 91816**: Suspicious PowerShell script detected
-- ✅ Script Block Logging captured full command text
-- ✅ Download cradle pattern recognized
-- ✅ Encoded command execution flagged
-- Detection rate: 100%
+- ✅ **Rule 91837** (level 4): PowerShell executed "Get-Content -Stream or Invoke-Expression", possible string execution as code. This matches the `IEX` download cradle.
+- ✅ **Rule 91815** (level 4): PowerShell executing process discovery, matching `Get-Process`
+- ✅ **Rule 91816** (level 4): PowerShell script querying system environment variables
+- ✅ Script Block Logging (Event ID 4104) captured the full command text in the PowerShell Operational log
+- ❌ No alert fired for the encoded command itself (`-encodedcommand`, which decodes to `whoami`). It ran and was logged, but no rule flagged it.
+- All PowerShell alerts were low severity (level 4), so they would not stand out in a default dashboard view
 
 <img width="796" height="497" alt="image" src="https://github.com/user-attachments/assets/fb39ddd3-b823-4e11-950b-d4feb5b19943" />
 <img width="1016" height="499" alt="image" src="https://github.com/user-attachments/assets/4671c606-f6d1-404e-99fe-f0077089f72d" />
@@ -308,10 +309,9 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v Malware /t REG_S
 ```
 
 **Detection Results:**
-- ✅ **Sysmon Event ID 13**: Registry value set detected
-- ✅ Run key modification flagged
-- ✅ Value name and data captured in logs
-- Detection rate: High
+- ✅ **Rule 92302** (level 6): Registry entry to be executed on next logon was modified using command line application reg.exe (Sysmon Event ID 13)
+- ✅ **Rule 92041** (level 10): Value added to registry key has Base64-like pattern
+- ✅ Value name and data captured in the alert
 
 <img width="794" height="498" alt="image" src="https://github.com/user-attachments/assets/01ec3131-528b-40d0-a046-e3c11ca89943" />
 <img width="1011" height="470" alt="image" src="https://github.com/user-attachments/assets/c5f07f13-d570-4676-9e19-e7c260246242" />
