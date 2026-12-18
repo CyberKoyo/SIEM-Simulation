@@ -133,7 +133,7 @@ Traffic flow is controlled by strict firewall rules to simulate a corporate envi
 <img width="1014" height="549" alt="image" src="https://github.com/user-attachments/assets/d6baed85-a949-46bf-aaac-4aea7a5629f1" />
 
 
-    Identity Services: Rules allow only specific ports (LDAP: 389, Kerberos: 88, DNS: 53) between the Workstation and the Domain Controller.
+    Identity Services: LAN rules pass DNS (53), Kerberos (88) and LDAP (389) over TCP to the firewall's own LAN address. Traffic between the workstation and the Domain Controller stays inside the LAN subnet (vmbr1) and does not pass through pfSense, so these rules do not filter it.
 
     
 <img width="1015" height="545" alt="image" src="https://github.com/user-attachments/assets/aae68c86-b9a3-4e5f-bfdd-f769784e2b08" />
@@ -256,7 +256,7 @@ hydra -l Administrator -P passwords.txt rdp://192.168.1.199 -t 1
 - ✅ **Rule 60204**: Multiple Windows logon failures (level 10)
 - ✅ **Event ID 4625**: Failed logon attempts (Type 3 for both SMB and RDP, since RDP with Network Level Authentication logs Type 3)
 - ✅ Source IP correctly identified in alerts
-- Detection rate: 100%
+- Hydra reported 8 RDP login tries; Wazuh shows 7 logon-failure alerts (60122) from 192.168.1.202, followed by one 60204 correlation alert
 
 <img width="1009" height="558" alt="image" src="https://github.com/user-attachments/assets/8956bc13-b683-44cd-a464-c249275328d8" />
 <img width="1011" height="540" alt="image" src="https://github.com/user-attachments/assets/f70b5c77-866d-40b4-9b75-f87028359898" />
@@ -285,8 +285,8 @@ powershell -ExecutionPolicy Bypass -Command "Get-Process"
 - ✅ **Rule 91815** (level 4): PowerShell executing process discovery, matching `Get-Process`
 - ✅ **Rule 91816** (level 4): PowerShell script querying system environment variables
 - ✅ Script Block Logging (Event ID 4104) captured the full command text in the PowerShell Operational log
-- ❌ No alert fired for the encoded command itself (`-encodedcommand`, which decodes to `whoami`). It ran and was logged, but no rule flagged it.
-- All PowerShell alerts were low severity (level 4), so they would not stand out in a default dashboard view
+- ⚠️ Encoded command (`-encodedcommand`, which decodes to `whoami`): not confirmed. Wazuh's Sysmon rule 92057 (level 12) targets it, but the alert view above is filtered to the PowerShell channel, so it does not show whether that rule fired.
+- All PowerShell-channel alerts were low severity (level 4), so they would not stand out in a default dashboard view
 
 <img width="796" height="497" alt="image" src="https://github.com/user-attachments/assets/fb39ddd3-b823-4e11-950b-d4feb5b19943" />
 <img width="1016" height="499" alt="image" src="https://github.com/user-attachments/assets/4671c606-f6d1-404e-99fe-f0077089f72d" />
@@ -310,7 +310,7 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /v Malware /t REG_S
 
 **Detection Results:**
 - ✅ **Rule 92302** (level 6): Registry entry to be executed on next logon was modified using command line application reg.exe (Sysmon Event ID 13)
-- ✅ **Rule 92041** (level 10): Value added to registry key has Base64-like pattern
+- ✅ **Rule 92041** (level 10): Value added to registry key has Base64-like pattern. The value `C:\evil.exe` is not Base64: this rule's pattern matches almost any `reg add ... /d` value, so treat it as noisy.
 - ✅ Value name and data captured in the alert
 
 <img width="794" height="498" alt="image" src="https://github.com/user-attachments/assets/01ec3131-528b-40d0-a046-e3c11ca89943" />
