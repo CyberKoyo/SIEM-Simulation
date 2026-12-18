@@ -44,7 +44,7 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 │                         ├─────────────────────────────────┤                             │
 │                         │ ┌──────────────┐ ┌────────────┐ │                             │
 │                         │ │Windows Server│ │ Windows 10 │ │                             │
-│                         │ │ (10.0.0.4)   │ │ (10.0.0.2) │ │                             │
+│                         │ │ (10.0.0.4)   │ │ (10.0.0.5) │ │                             │
 │                         │ └──────┬───────┘ └─────┬──────┘ │                             │
 │                         └────────┼───────────────┼────────┘                             │
 │                                  └───────┬───────┘                                      │
@@ -60,9 +60,9 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 | Component | Specifications | Role | IP Assignment |
 |-----------|---------------|------|---------------|
 | Wazuh Manager | Ubuntu Server 22.04, 8GB RAM, 4 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
-| Windows Endpoint | Windows 10/11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP | 10.0.0.2
-| Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS, DHCP | DHCP | 10.0.0.4
-| Kali Linux | Kali 2025.3, 2GB RAM, 2 vCPU, 40GB | Adversary simulation platform | DHCP/Static | 192.168.1.202 (during attack tests)
+| Windows Endpoint | Windows 10/11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP (pfSense) | 10.0.0.5
+| Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS | DHCP (pfSense) | 10.0.0.4
+| Kali Linux | Kali 2025.3, 2GB RAM, 2 vCPU, 40GB | Adversary simulation platform | DHCP (pfSense OPT1) | 10.0.5.10 (192.168.1.202 during attack tests)
 | pfSense | pfSense 2.8.1, 1GB RAM, 1vCPU, 32GB | Stateful Firewall & Inter-VLAN Routing | Static IP | 192.168.1.213, 10.0.0.1
 
 ### Network Configuration
