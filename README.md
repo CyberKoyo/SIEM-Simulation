@@ -285,7 +285,7 @@ powershell -ExecutionPolicy Bypass -Command "Get-Process"
 - ✅ **Rule 91815** (level 4): PowerShell executing process discovery, matching `Get-Process`
 - ✅ **Rule 91816** (level 4): PowerShell script querying system environment variables
 - ✅ Script Block Logging (Event ID 4104) captured the full command text in the PowerShell Operational log
-- ⚠️ Encoded command (`-encodedcommand`, which decodes to `whoami`): not confirmed. Wazuh's Sysmon rule 92057 (level 12) targets it, but the alert view above is filtered to the PowerShell channel, so it does not show whether that rule fired.
+- ✅ Encoded command (`-encodedcommand`, which decodes to `whoami`): caught by custom rule 100100, see [Closing the encoded-command gap](#closing-the-encoded-command-gap) below
 - All PowerShell-channel alerts were low severity (level 4), so they would not stand out in a default dashboard view
 
 <img width="796" height="497" alt="image" src="https://github.com/user-attachments/assets/fb39ddd3-b823-4e11-950b-d4feb5b19943" />
@@ -294,6 +294,31 @@ powershell -ExecutionPolicy Bypass -Command "Get-Process"
 
 
 **Key Finding**: PowerShell logging is critical. Without Script Block Logging enabled, command content would be invisible to SIEM.
+
+#### Closing the encoded-command gap
+
+Wazuh's built-in Sysmon rule 92057 (level 12) only flags `-encodedcommand` when the parent process is `powershell.exe`. PowerShell launched from `cmd.exe`, Office or Explorer, which is how real attacks usually start it, gets no alert. I added a custom rule to `/var/ossec/etc/rules/local_rules.xml` on the manager that matches any parent and every abbreviation PowerShell accepts (`-e`, `-ec`, `-enc` … `-encodedcommand`):
+
+```xml
+<group name="windows,sysmon,">
+  <rule id="100100" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/]e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?\s</field>
+    <description>PowerShell ran a Base64-encoded command (any parent process)</description>
+    <mitre><id>T1059.001</id><id>T1027</id></mitre>
+  </rule>
+</group>
+```
+
+**Test** (December 2026, on the rebuilt manager: Wazuh 4.12.0, agent `Windows-Victim`):
+
+| Command | Parent process | Alert |
+|---|---|---|
+| `cmd /c powershell -enc dwBoAG8AYQBtAGkA` | `cmd.exe` | ✅ 100100. Rule 92057 cannot match this case. |
+| `powershell -enc dwBoAG8AYQBtAGkA` | `powershell.exe` | ✅ 100100. Wazuh reports one rule per event, so 92057 does not appear separately. |
+
+Both runs execute `whoami`. Script Block Logging (Event ID 4104) records the decoded command, so an analyst can pair the alert with what actually ran.
 
 ---
 
