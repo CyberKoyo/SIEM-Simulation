@@ -32,18 +32,18 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                         │
 │  [vmbr0 - Management]           [vmbr1 - Production]              [vmbr2 - Attacker]    │
-│  Subnet: 192.168.1.0/24         Subnet: 10.0.0.1/24               Subnet: 10.0.5.0/24 │
+│  Subnet: 192.168.1.0/24         Subnet: 10.0.0.0/24               Subnet: 10.0.5.0/24  │
 │                                                                                         │
 │  ┌──────────────────┐           ┌──────────────────┐              ┌──────────────────┐  │
 │  │  Wazuh Manager   │           │     pfSense      │              │    Kali Linux    │  │
-│  │  (192.168.1.212)   │◄──(Log)───┤    (Gateway)     ├─────────────►│   (10.0.5.10)   │  │
+│  │ (192.168.1.212)  │◄──(Log)───┤    (Gateway)     ├─────────────►│   (10.0.5.10)    │  │
 │  └──────────────────┘           └────────┬─────────┘              └──────────────────┘  │
 │                                          │                                              │
 │                         ┌────────────────┴────────────────┐                             │
 │                         │        Internal Domain          │                             │
 │                         ├─────────────────────────────────┤                             │
 │                         │ ┌──────────────┐ ┌────────────┐ │                             │
-│                         │ │Windows Server│ │ Windows 10 │ │                             │
+│                         │ │Windows Server│ │ Windows 11 │ │                             │
 │                         │ │ (10.0.0.4)   │ │ (10.0.0.5) │ │                             │
 │                         │ └──────┬───────┘ └─────┬──────┘ │                             │
 │                         └────────┼───────────────┼────────┘                             │
@@ -59,11 +59,11 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 
 | Component | Specifications | Role | IP Assignment |
 |-----------|---------------|------|---------------|
-| Wazuh Manager | Ubuntu Server 22.04, 8GB RAM, 4 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
-| Windows Endpoint | Windows 10/11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP (pfSense) | 10.0.0.5
+| Wazuh Manager | Ubuntu Server 22.04, 8GB RAM, 3 vCPU, 50GB | SIEM platform, log aggregation, alerting | Static IP | 192.168.1.212
+| Windows Endpoint | Windows 11 Pro, 4GB RAM, 2 vCPU, 60GB | Monitored target, log generation | DHCP (pfSense) | 10.0.0.5
 | Windows Server 2022| Windows 2022 Server, 8GB RAM, 2vCPU, 50GB | Domain Controller (lab.local), DNS | DHCP (pfSense) | 10.0.0.4
-| Kali Linux | Kali 2025.3, 2GB RAM, 2 vCPU, 40GB | Adversary simulation platform | DHCP (pfSense OPT1) | 10.0.5.10 (192.168.1.202 during attack tests)
-| pfSense | pfSense 2.8.1, 1GB RAM, 1vCPU, 32GB | Stateful Firewall & Inter-VLAN Routing | Static IP | 192.168.1.213, 10.0.0.1
+| Kali Linux | Kali 2025.3, 4GB RAM, 2 vCPU, 50GB | Adversary simulation platform | DHCP (pfSense OPT1) | 10.0.5.10 (192.168.1.202 during attack tests)
+| pfSense | pfSense 2.8.1, 4GB RAM, 2 vCPU, 32GB | Stateful Firewall & Inter-VLAN Routing | Static IP | 192.168.1.213 (WAN), 10.0.0.1 (LAN), 10.0.5.1 (OPT1)
 
 ### Network Configuration
 
@@ -71,6 +71,8 @@ This project documents the deployment and testing of a Wazuh SIEM solution in a 
 - **Subnet**: 192.168.1.0/24, 10.0.0.0/24, 10.0.5.0/24
 - **Isolation**: Lab traffic is isolated from host network, with further isolation for attacker network
 - **Firewall**: pfSense
+
+_The hardware screenshots below are from the initial build, before the VMs moved onto vmbr1/vmbr2 behind pfSense._
 
 **SIEM Server Hardware Configuration**
 <img width="1013" height="138" alt="image" src="https://github.com/user-attachments/assets/ccf3028d-abb1-4308-ba1d-005925611c33" />
@@ -210,8 +212,8 @@ pfSense is configured to forward network-layer telemetry to the Wazuh Manager vi
 
 **Network Configuration:**
 - Same subnet as the target endpoint during the attack tests (192.168.1.0/24), later moved to the isolated attacker zone (OPT1) behind pfSense
-- Static IP assigned for consistent logging
-- Full internet access for tool updates
+- IP from pfSense DHCP on OPT1 (10.0.5.10)
+- No outbound access: the OPT1 block-all rule blocks traffic to every other network, including the internet
 
 ### 🛠️ Enterprise Hardening & GPO
 
@@ -227,7 +229,7 @@ To simulate a production-hardened environment, I implemented the following via G
 
 ### Test Methodology
 
-Adversary techniques were simulated following the MITRE ATT&CK framework across multiple tactics: Reconnaissance, Initial Access, Execution, Persistence, Credential Access, and Lateral Movement. Each technique was executed from the Kali Linux platform against the Windows endpoint.
+Adversary techniques were simulated following the MITRE ATT&CK framework across three tactics: Credential Access (T1110), Execution (T1059.001) and Persistence (T1547.001). Each technique was executed from the Kali Linux platform against the Windows endpoint.
 
 **Note on IPs:** the tests ran on a flat 192.168.1.0/24 network, before the pfSense segmentation shown above: Kali at 192.168.1.202 and the Windows endpoint (agent `Windows-Victim`) at 192.168.1.199. The commands and screenshots below use those addresses.
 
@@ -250,8 +252,9 @@ hydra -l Administrator -P passwords.txt rdp://192.168.1.199 -t 1
 ```
 
 **Detection Results:**
-- ✅ **Rule 60122**: Multiple Windows authentication failures
-- ✅ **Event ID 4625**: Failed logon attempts (Type 3 for SMB, Type 10 for RDP)
+- ✅ **Rule 60122**: Logon failure, unknown user or bad password (one alert per attempt)
+- ✅ **Rule 60204**: Multiple Windows logon failures (level 10)
+- ✅ **Event ID 4625**: Failed logon attempts (Type 3 for both SMB and RDP, since RDP with Network Level Authentication logs Type 3)
 - ✅ Source IP correctly identified in alerts
 - Detection rate: 100%
 
